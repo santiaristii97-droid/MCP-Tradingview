@@ -19,18 +19,18 @@ function Write-WARN([string]$msg) { Write-Host "    [WARN] $msg" -ForegroundColo
 function Write-FAIL([string]$msg) { Write-Host "    [FAIL] $msg" -ForegroundColor Red }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 1 — Check dependencies
+# STEP 1 - Check dependencies
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 1 — Checking dependencies"
+Write-Step "STEP 1 - Checking dependencies"
 
 $needNode   = -not (Get-Command node  -ErrorAction SilentlyContinue)
 $needGit    = -not (Get-Command git   -ErrorAction SilentlyContinue)
 $hasWinget  =  (Get-Command winget -ErrorAction SilentlyContinue) -ne $null
 
-if (Get-Command node  -ErrorAction SilentlyContinue) { Write-OK  "node  $(node --version)" } else { Write-WARN "node  NOT FOUND — will install" }
+if (Get-Command node  -ErrorAction SilentlyContinue) { Write-OK  "node  $(node --version)" } else { Write-WARN "node  NOT FOUND - will install" }
 if (Get-Command npm   -ErrorAction SilentlyContinue) { Write-OK  "npm   $(npm --version)"  } else { Write-WARN "npm   NOT FOUND" }
-if (Get-Command git   -ErrorAction SilentlyContinue) { Write-OK  "git   $(git --version)"  } else { Write-WARN "git   NOT FOUND — will install" }
-if ($hasWinget)                                       { Write-OK  "winget $(winget --version)" } else { Write-WARN "winget NOT FOUND — install App Installer from the Microsoft Store first" }
+if (Get-Command git   -ErrorAction SilentlyContinue) { Write-OK  "git   $(git --version)"  } else { Write-WARN "git   NOT FOUND - will install" }
+if ($hasWinget)                                       { Write-OK  "winget $(winget --version)" } else { Write-WARN "winget NOT FOUND - install App Installer from the Microsoft Store first" }
 
 # Detect Chrome
 $chromePaths = @(
@@ -39,12 +39,12 @@ $chromePaths = @(
     "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
 )
 $chromePath = $chromePaths | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($chromePath) { Write-OK "chrome found at $chromePath" } else { Write-WARN "Chrome NOT FOUND — will install" }
+if ($chromePath) { Write-OK "chrome found at $chromePath" } else { Write-WARN "Chrome NOT FOUND - will install" }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 2 — Install missing tools via winget
+# STEP 2 - Install missing tools via winget
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 2 — Installing missing tools"
+Write-Step "STEP 2 - Installing missing tools"
 
 if (-not $hasWinget) {
     Write-FAIL "winget is required but not found."
@@ -56,7 +56,7 @@ if (-not $chromePath) {
     Write-Host "    Installing Google Chrome..." -ForegroundColor Yellow
     winget install --id Google.Chrome --accept-package-agreements --accept-source-agreements --silent -e
     $chromePath = $chromePaths | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($chromePath) { Write-OK "Chrome installed at $chromePath" } else { Write-WARN "Chrome install may need a new terminal — check manually" }
+    if ($chromePath) { Write-OK "Chrome installed at $chromePath" } else { Write-WARN "Chrome install may need a new terminal - check manually" }
 }
 
 if ($needNode) {
@@ -66,7 +66,7 @@ if ($needNode) {
     $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
                 [System.Environment]::GetEnvironmentVariable("PATH", "User")
     if (Get-Command node -ErrorAction SilentlyContinue) { Write-OK "node $(node --version)" }
-    else { Write-WARN "Node installed — open a new PowerShell window and re-run if next steps fail" }
+    else { Write-WARN "Node installed - open a new PowerShell window and re-run if next steps fail" }
 }
 
 if ($needGit) {
@@ -75,19 +75,19 @@ if ($needGit) {
     $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
                 [System.Environment]::GetEnvironmentVariable("PATH", "User")
     if (Get-Command git -ErrorAction SilentlyContinue) { Write-OK "git $(git --version)" }
-    else { Write-WARN "Git installed — open a new PowerShell window and re-run if next steps fail" }
+    else { Write-WARN "Git installed - open a new PowerShell window and re-run if next steps fail" }
 }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 3 — Clone the MCP server
+# STEP 3 - Clone the MCP server
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 3 — Cloning tradingview-mcp-jackson"
+Write-Step "STEP 3 - Cloning tradingview-mcp-jackson"
 
 $repoUrl    = "https://github.com/LewisWJackson/tradingview-mcp-jackson.git"
 $repoTarget = "$env:USERPROFILE\Desktop\tradingview-mcp-jackson"
 
 if (Test-Path "$repoTarget\.git") {
-    Write-OK "Repo already exists at $repoTarget — skipping clone"
+    Write-OK "Repo already exists at $repoTarget - skipping clone"
 } else {
     Write-Host "    Cloning into $repoTarget ..." -ForegroundColor Yellow
     git clone $repoUrl $repoTarget
@@ -110,16 +110,16 @@ if (-not (Test-Path $rulesFile)) {
         Copy-Item $rulesExample $rulesFile
         Write-OK "Copied rules.example.json → rules.json"
     } else {
-        Write-WARN "rules.example.json not found — skipping copy"
+        Write-WARN "rules.example.json not found - skipping copy"
     }
 } else {
     Write-OK "rules.json already exists"
 }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 4 — Create launch-tv.bat
+# STEP 4 - Create launch-tv.bat
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 4 — Creating launch-tv.bat"
+Write-Step "STEP 4 - Creating launch-tv.bat"
 
 if (-not $chromePath) {
     # Last-chance search after potential install
@@ -144,9 +144,9 @@ Set-Content -Path $batPath -Value $batContent -Encoding ASCII
 Write-OK "Created $batPath (Chrome: $chromePath)"
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 5 — Register MCP server in %USERPROFILE%\.mcp.json
+# STEP 5 - Register MCP server in %USERPROFILE%\.mcp.json
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 5 — Updating ~/.mcp.json"
+Write-Step "STEP 5 - Updating ~/.mcp.json"
 
 $mcpJsonPath  = "$env:USERPROFILE\.mcp.json"
 $serverJsPath = "$repoTarget\src\server.js" -replace "\\", "\\"   # double-backslash for JSON
@@ -157,7 +157,7 @@ if (Test-Path $mcpJsonPath) {
     try {
         $mcpObj = $raw | ConvertFrom-Json
     } catch {
-        Write-WARN ".mcp.json exists but is not valid JSON — backing up and creating fresh"
+        Write-WARN ".mcp.json exists but is not valid JSON - backing up and creating fresh"
         Copy-Item $mcpJsonPath "$mcpJsonPath.bak"
         $mcpObj = [PSCustomObject]@{ mcpServers = [PSCustomObject]@{} }
     }
