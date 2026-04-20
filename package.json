@@ -1,0 +1,19 @@
+{
+  "name": "mcp-tradingview",
+  "version": "1.0.0",
+  "description": "TradingView MCP server with HTTP transport for remote access via ngrok",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:stdio": "node src/server-stdio.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "chrome-remote-interface": "^0.33.0",
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
