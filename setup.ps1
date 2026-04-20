@@ -79,15 +79,17 @@ if ($needGit) {
 }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 3 — Clone the MCP server
+# STEP 3 — Clone MCP-Tradingview and install dependencies
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 3 — Cloning tradingview-mcp-jackson"
+Write-Step "STEP 3 — Cloning MCP-Tradingview"
 
-$repoUrl    = "https://github.com/LewisWJackson/tradingview-mcp-jackson.git"
-$repoTarget = "$env:USERPROFILE\Desktop\tradingview-mcp-jackson"
+$repoUrl    = "https://github.com/santiaristii97-droid/mcp-tradingview.git"
+$repoTarget = "$env:USERPROFILE\Desktop\MCP-Tradingview"
 
 if (Test-Path "$repoTarget\.git") {
-    Write-OK "Repo already exists at $repoTarget — skipping clone"
+    Write-OK "Repo already exists at $repoTarget — pulling latest"
+    Push-Location $repoTarget
+    try { git pull } finally { Pop-Location }
 } else {
     Write-Host "    Cloning into $repoTarget ..." -ForegroundColor Yellow
     git clone $repoUrl $repoTarget
@@ -103,18 +105,27 @@ try {
     Pop-Location
 }
 
-$rulesExample = "$repoTarget\rules.example.json"
-$rulesFile    = "$repoTarget\rules.json"
-if (-not (Test-Path $rulesFile)) {
-    if (Test-Path $rulesExample) {
-        Copy-Item $rulesExample $rulesFile
-        Write-OK "Copied rules.example.json → rules.json"
-    } else {
-        Write-WARN "rules.example.json not found — skipping copy"
-    }
-} else {
-    Write-OK "rules.json already exists"
-}
+# ──────────────────────────────────────────────────────────────────────────────
+# STEP 3b — Create start-mcp.bat (starts the HTTP MCP server + ngrok)
+# ──────────────────────────────────────────────────────────────────────────────
+Write-Step "STEP 3b — Creating start-mcp.bat"
+
+$startBatPath = "$env:USERPROFILE\Desktop\start-mcp.bat"
+$startBatContent = @"
+@echo off
+echo Starting TradingView MCP server...
+cd /d "$repoTarget"
+start "MCP Server" cmd /k "node src\server.js"
+echo.
+echo MCP server started on http://localhost:3000
+echo.
+echo If you have ngrok installed, run:
+echo   ngrok http 3000
+echo Then update your Claude Code MCP URL to the ngrok HTTPS address + /tradingview/mcp
+pause
+"@
+Set-Content -Path $startBatPath -Value $startBatContent -Encoding ASCII
+Write-OK "Created $startBatPath"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # STEP 4 — Create launch-tv.bat
@@ -149,7 +160,7 @@ Write-OK "Created $batPath (Chrome: $chromePath)"
 Write-Step "STEP 5 — Updating ~/.mcp.json"
 
 $mcpJsonPath  = "$env:USERPROFILE\.mcp.json"
-$serverJsPath = "$repoTarget\src\server.js" -replace "\\", "\\"   # double-backslash for JSON
+$serverJsPath = "$repoTarget\src\server-stdio.js" -replace "\\", "\\"   # double-backslash for JSON
 
 # Load or initialise the JSON object
 if (Test-Path $mcpJsonPath) {
@@ -170,10 +181,10 @@ if (-not ($mcpObj.PSObject.Properties.Name -contains "mcpServers")) {
     $mcpObj | Add-Member -NotePropertyName "mcpServers" -NotePropertyValue ([PSCustomObject]@{})
 }
 
-# Build the tradingview entry
+# Build the tradingview entry (stdio — for Claude Code desktop/CLI)
 $tvEntry = [PSCustomObject]@{
     command = "node"
-    args    = @(($repoTarget + "\src\server.js"))
+    args    = @(($repoTarget + "\src\server-stdio.js"))
 }
 
 # Add/overwrite the tradingview key
@@ -196,17 +207,23 @@ Write-Host "============================================================" -Foreg
 Write-Host "  Setup complete!  Follow these manual steps to finish:" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host ""
-Write-Host "  1. Double-click 'launch-tv.bat' on your Desktop." -ForegroundColor White
-Write-Host "  2. Log in to TradingView in the Chrome window that opens" -ForegroundColor White
-Write-Host "     (only required the first time)." -ForegroundColor White
-Write-Host "  3. Open any chart." -ForegroundColor White
-Write-Host "  4. Fully quit Claude Code (system tray → Quit) and reopen it." -ForegroundColor White
-Write-Host "  5. In a new Claude Code chat, type:" -ForegroundColor White
-Write-Host "       Usá tv_health_check" -ForegroundColor Cyan
-Write-Host "     You should see:  cdp_connected: true" -ForegroundColor White
+Write-Host "  1. Double-click 'launch-tv.bat' to open Chrome with CDP." -ForegroundColor White
+Write-Host "  2. Log in to TradingView and open any chart." -ForegroundColor White
+Write-Host "  3. Double-click 'start-mcp.bat' to start the MCP server." -ForegroundColor White
+Write-Host ""
+Write-Host "  For Claude Code WEB (via ngrok):" -ForegroundColor Cyan
+Write-Host "    4. Run:  ngrok http 3000" -ForegroundColor White
+Write-Host "    5. Copy the HTTPS URL (e.g. https://xxxx.ngrok-free.app)" -ForegroundColor White
+Write-Host "    6. Set MCP server URL to: https://xxxx.ngrok-free.app/tradingview/mcp" -ForegroundColor White
+Write-Host ""
+Write-Host "  For Claude Code DESKTOP/CLI (stdio, already configured):" -ForegroundColor Cyan
+Write-Host "    4. Quit and reopen Claude Code." -ForegroundColor White
+Write-Host ""
+Write-Host "  Verify with:  tv_health_check  (expect cdp_connected: true)" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Files created / updated:" -ForegroundColor DarkGray
 Write-Host "    $batPath" -ForegroundColor DarkGray
+Write-Host "    $startBatPath" -ForegroundColor DarkGray
 Write-Host "    $mcpJsonPath" -ForegroundColor DarkGray
 Write-Host "    $repoTarget" -ForegroundColor DarkGray
 Write-Host ""
