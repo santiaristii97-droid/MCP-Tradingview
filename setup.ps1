@@ -79,22 +79,13 @@ if ($needGit) {
 }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# STEP 3 — Clone the MCP server
+# STEP 3 — Install MCP server dependencies
 # ──────────────────────────────────────────────────────────────────────────────
-Write-Step "STEP 3 — Cloning tradingview-mcp-jackson"
+Write-Step "STEP 3 — Installing MCP server dependencies"
 
-$repoUrl    = "https://github.com/LewisWJackson/tradingview-mcp-jackson.git"
-$repoTarget = "$env:USERPROFILE\Desktop\tradingview-mcp-jackson"
+$repoTarget = $PSScriptRoot
 
-if (Test-Path "$repoTarget\.git") {
-    Write-OK "Repo already exists at $repoTarget — skipping clone"
-} else {
-    Write-Host "    Cloning into $repoTarget ..." -ForegroundColor Yellow
-    git clone $repoUrl $repoTarget
-    Write-OK "Cloned successfully"
-}
-
-Write-Host "    Running npm install..." -ForegroundColor Yellow
+Write-Host "    Running npm install in $repoTarget ..." -ForegroundColor Yellow
 Push-Location $repoTarget
 try {
     npm install
@@ -173,7 +164,7 @@ if (-not ($mcpObj.PSObject.Properties.Name -contains "mcpServers")) {
 # Build the tradingview entry
 $tvEntry = [PSCustomObject]@{
     command = "node"
-    args    = @(($repoTarget + "\src\server.js"))
+    args    = @(($repoTarget + "\src\server-stdio.js"))
 }
 
 # Add/overwrite the tradingview key
@@ -204,9 +195,11 @@ Write-Host "  4. Fully quit Claude Code (system tray → Quit) and reopen it." -
 Write-Host "  5. In a new Claude Code chat, type:" -ForegroundColor White
 Write-Host "       Usá tv_health_check" -ForegroundColor Cyan
 Write-Host "     You should see:  cdp_connected: true" -ForegroundColor White
+Write-Host "     For full session details, use:" -ForegroundColor White
+Write-Host "       tv_get_session_status" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "  Files created / updated:" -ForegroundColor DarkGray
 Write-Host "    $batPath" -ForegroundColor DarkGray
 Write-Host "    $mcpJsonPath" -ForegroundColor DarkGray
-Write-Host "    $repoTarget" -ForegroundColor DarkGray
+Write-Host "    $repoTarget\rules.json" -ForegroundColor DarkGray
 Write-Host ""
