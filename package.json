@@ -1,0 +1,17 @@
+{
+  "name": "mcp-tradingview",
+  "version": "1.0.0",
+  "description": "MCP server for TradingView chart control via Chrome DevTools Protocol",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "chrome-remote-interface": "^0.33.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
